@@ -462,37 +462,13 @@ Base.:-(a::$M)=iszero(a) ? a : $M(k=>-v for(k,v) in a;check=false)
 
 Base.push!(x::$M,p::Pair)=setindex!(x,p[2]+getindex(x,p[1]),p[1])
 
-# multiply module element on left or right by scalar
-function Base.:*(a::$M{K,V},b)where {K,V}
-  if iszero(b) || iszero(a) 
-    return zero($M{K,promote_type(V,typeof(b))})
-  end
-  let b=b
-    $M(k=>v*b for (k,v) in a;check=false)
-  end
-end
-
-function Base.:*(b,a::$M{K,V})where {K,V}
-  if iszero(b) || iszero(a) 
-    return zero($M{K,promote_type(V,typeof(b))})
-  end
-  let b=b
-    $M(k=>b*v for (k,v) in a;check=false)
-  end
-end
-
 Base.iszero(x::$M)=isempty(x.d)
 Base.zero(x::$M)=$M(empty(x.d))
 Base.zero(::Type{$M{K,V}}) where{K,V}=$M(Pair{K,V}[])
 # forwarded methods
-Base.:(==)(a::$M,b::$M)=a.d==b.d
+Base.:(==)(a::$M,b::$M)=a.d==b.d # hash is inherited from AbstractDict
 @inline Base.iterate(x::$M,y...)=iterate(x.d,y...) # inline make a difference
 Base.length(x::$M)=length(x.d)
-function Base.hash(x::$M, h::UInt)
-  h=hash(ModuleElts, h)
-  for p in x.d h⊻=hash(p, 0x9e3779b97f4a7c15) end
-  h
-end
 Base.copy(x::$M)=$M(copy(x.d);check=false)
 
 function Base.promote_rule(a::Type{$M{K1,V1}},
@@ -544,10 +520,13 @@ function oncoeffs(f::Function,m::$M)
 end
 
 Base.conj(m::$M)=oncoeffs(conj,m)
+Base.:*(m::$M,b)=oncoeffs((x,y)->x*y,m,b)
+Base.:*(b,m::$M)=oncoeffs((x,y)->x*y,b,m)
 Base.:/(m::$M,b)=oncoeffs(/,m,b)
 Base.:(//)(m::$M,b)=oncoeffs(//,m,b)
 Base.:\(b,m::$M)=oncoeffs(\,b,m)
 Base.div(m::$M,b)=oncoeffs(div,m,b)
+
 """
 `ModuleElts.onkeys(op,m::[H]ModuleElt)` does `v->op(v)` on the keys of `m`.
 """
