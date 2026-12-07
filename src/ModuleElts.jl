@@ -522,8 +522,28 @@ function oncoeffs(f::Function,m::$M)
 end
 
 Base.conj(m::$M)=oncoeffs(conj,m)
-Base.:*(m::$M,b)=oncoeffs((x,y)->x*y,m,b)
-Base.:*(b,m::$M)=oncoeffs((x,y)->x*y,b,m)
+
+# multiply module element on left or right by scalar
+function Base.:*(m::$M{K,V},b)where {K,V}
+  if iszero(b) || iszero(m) 
+    return zero($M{K,promote_type(V,typeof(b))})
+  end
+  let b=b
+    $M(filter!(!iszero∘last,[k=>v*b for (k,v) in m]);check=false)
+  end
+end
+# above gains a lot on oncoeffs(*,m,b) because of if iszero(b)
+
+function Base.:*(b,m::$M{K,V})where {K,V}
+  if iszero(b) || iszero(m) 
+    return zero($M{K,promote_type(V,typeof(b))})
+  end
+  let b=b
+    $M(filter!(!iszero∘last,[k=>b*v for (k,v) in m]);check=false)
+  end
+end
+# above gains a lot on oncoeffs(*,b,m) because of if iszero(b)
+
 Base.:/(m::$M,b)=oncoeffs(/,m,b)
 Base.:(//)(m::$M,b)=oncoeffs(//,m,b)
 Base.:\(b,m::$M)=oncoeffs(\,b,m)
