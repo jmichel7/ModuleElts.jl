@@ -346,28 +346,30 @@ function merge2(op::Function,a::ModuleElt,b::ModuleElt)
   la=length(a.d)
   lb=length(b.d)
   res=similar(a.d,la+lb)
+  if iszero(la+lb) return ModuleElt(res;check=false) end
+  z=zero(last(first(isempty(a.d) ? b.d : a.d)))
   ai=bi=1
   ri=0
 @inbounds while ai<=la || bi<=lb
     if     ai>la 
       be=b.d[bi]
-      s=op(zero(last(be)),last(be))
+      s=op(z,last(be))
       if !iszero(s) res[ri+=1]=first(be)=>s end
       bi+=1
     elseif bi>lb 
       ae=a.d[ai]
-      s=op(last(ae),zero(last(ae)))
+      s=op(last(ae),z)
       if !iszero(s) res[ri+=1]=first(ae)=>s end
       ai+=1
     else c=cmp(first(a.d[ai]),first(b.d[bi]))
       if     c>0 
         be=b.d[bi]
-        s=op(zero(last(be)),last(be))
+        s=op(z,last(be))
         if !iszero(s) res[ri+=1]=first(be)=>s end
         bi+=1
       elseif c<0 
         ae=a.d[ai]
-        s=op(last(ae),zero(last(ae)))
+        s=op(last(ae),z)
         if !iszero(s) res[ri+=1]=first(ae)=>s end
         ai+=1
       else s=op(last(a.d[ai]),last(b.d[bi]))
